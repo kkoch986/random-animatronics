@@ -1,0 +1,4 @@
+.pio
+
+# WiFi credentials - keep secrets private
+src/secrets.h
