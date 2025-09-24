@@ -7,7 +7,6 @@
 # Variables
 ENV = esp32-c3-devkitm-1
 PORT ?= /dev/ttyACM0
-IP ?= "ufo.local"
 
 all: build
 

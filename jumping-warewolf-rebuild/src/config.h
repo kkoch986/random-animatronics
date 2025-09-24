@@ -1,0 +1,26 @@
+#pragma once
+
+#define DEVICE_HOSTNAME "jumping-warewolf"
+
+#define DMX_PIN_TX 17
+#define DMX_PIN_RX 16
+#define DMX_PIN_RE 5
+
+#define DMX_ADDR_PIN_8 13
+#define DMX_ADDR_PIN_7 12
+#define DMX_ADDR_PIN_6 14
+#define DMX_ADDR_PIN_5 27
+#define DMX_ADDR_PIN_4 26
+#define DMX_ADDR_PIN_3 25
+#define DMX_ADDR_PIN_2 33
+#define DMX_ADDR_PIN_1 32
+
+#define LED_BUILTIN 2
+#define HOME_SWITCH_PIN 15
+#define LATCH_SWITCH_PIN 4
+#define TRIGGER_SWITCH_PIN 23
+
+#define MOTOR_CONTROLLER_PIN_1 18
+#define MOTOR_CONTROLLER_PIN_2 19
+#define MOTOR_CONTROLLER_PIN_3 21
+#define MOTOR_CONTROLLER_PIN_4 22
