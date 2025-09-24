@@ -8,6 +8,14 @@ void StateManager::setup() {
 
   latchSwitch = digitalRead(LATCH_SWITCH_PIN) == LOW;
   homeSwitch = digitalRead(HOME_SWITCH_PIN) == LOW;
+  triggerSwitch = digitalRead(TRIGGER_SWITCH_PIN) == LOW;
+
+  lastLatchSwitchState = latchSwitch;
+  lastHomeSwitchState = homeSwitch;
+  lastTriggerSwitchState = triggerSwitch;
+  lastLatchSwitchTime = millis();
+  lastHomeSwitchTime = millis();
+  lastTriggerSwitchTime = millis();
 }
 
 void StateManager::home() {}
@@ -37,14 +45,38 @@ void turnDriveMotor() {
 
 void StateManager::loop() {
 
-  // TODO: these need to be debounced
-  triggerSwitch = digitalRead(TRIGGER_SWITCH_PIN) == LOW;
-  latchSwitch = digitalRead(LATCH_SWITCH_PIN) == LOW;
-  homeSwitch = digitalRead(HOME_SWITCH_PIN) == LOW;
+  // Debounced switch reading
+  unsigned long currentTime = millis();
 
-  /* digitalWrite(LED_BUILTIN, currentState == HOME ? HIGH : LOW); */
+  bool triggerSwitchReading = digitalRead(TRIGGER_SWITCH_PIN) == LOW;
+  if (triggerSwitchReading != lastTriggerSwitchState) {
+    lastTriggerSwitchTime = currentTime;
+  }
+  if ((currentTime - lastTriggerSwitchTime) > DEBOUNCE_DELAY) {
+    triggerSwitch = triggerSwitchReading;
+  }
+  lastTriggerSwitchState = triggerSwitchReading;
+
+  bool latchSwitchReading = digitalRead(LATCH_SWITCH_PIN) == LOW;
+  if (latchSwitchReading != lastLatchSwitchState) {
+    lastLatchSwitchTime = currentTime;
+  }
+  if ((currentTime - lastLatchSwitchTime) > DEBOUNCE_DELAY) {
+    latchSwitch = latchSwitchReading;
+  }
+  lastLatchSwitchState = latchSwitchReading;
+
+  bool homeSwitchReading = digitalRead(HOME_SWITCH_PIN) == LOW;
+  if (homeSwitchReading != lastHomeSwitchState) {
+    lastHomeSwitchTime = currentTime;
+  }
+  if ((currentTime - lastHomeSwitchTime) > DEBOUNCE_DELAY) {
+    homeSwitch = homeSwitchReading;
+  }
+  lastHomeSwitchState = homeSwitchReading;
 
   if (triggerSwitch) {
+    digitalWrite(LED_BUILTIN, HIGH);
     switch (currentState) {
     case HOMING_LATCH:
       // LATER: support interrupting the homing process
@@ -65,6 +97,8 @@ void StateManager::loop() {
       currentState = HOMING_LATCH;
       break;
     }
+  } else {
+    digitalWrite(LED_BUILTIN, LOW);
   }
 
   switch (currentState) {

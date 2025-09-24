@@ -18,6 +18,14 @@ private:
   bool homeSwitch;
   bool triggerSwitch;
 
+  unsigned long lastLatchSwitchTime;
+  unsigned long lastHomeSwitchTime;
+  unsigned long lastTriggerSwitchTime;
+  bool lastLatchSwitchState;
+  bool lastHomeSwitchState;
+  bool lastTriggerSwitchState;
+  static const unsigned long DEBOUNCE_DELAY = 50;
+
 public:
   void setup();
   void loop();
