@@ -2,6 +2,7 @@
 
 #include "ESPTelnet.h"
 #include "dmx.h"
+#include "state_manager.h"
 #include <Arduino.h>
 
 class TelnetController {
@@ -12,10 +13,12 @@ public:
   bool begin();
   void loop();
   void setDMXController(DMXController *controller);
+  void setStateManager(StateManager *manager);
 
 private:
   ESPTelnet telnet;
   DMXController *dmxController;
+  StateManager *stateManager;
 
   static void onConnect(String ip);
   static void onDisconnect(String ip);
@@ -33,4 +36,5 @@ private:
 
   void printState();
   void printHelp();
+  const char* getStateName(State state);
 };

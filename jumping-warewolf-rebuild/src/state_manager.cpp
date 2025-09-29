@@ -18,9 +18,21 @@ void StateManager::setup() {
   lastTriggerSwitchTime = millis();
 }
 
-void StateManager::home() {}
+void StateManager::home() {
+  desiredState = HOME;
+}
 
-void StateManager::deploy() {}
+void StateManager::deploy() {
+  desiredState = DEPLOYED;
+}
+
+void StateManager::processDMXCommand(uint8_t value) {
+  if (value < 255) {
+    home();
+  } else {
+    deploy();
+  }
+}
 
 void stopAllMotors() {
   digitalWrite(MOTOR_CONTROLLER_PIN_1, LOW);
@@ -75,27 +87,49 @@ void StateManager::loop() {
   }
   lastHomeSwitchState = homeSwitchReading;
 
-  if (triggerSwitch) {
+  // Check for trigger switch or desired state changes (from DMX)
+  bool shouldTrigger = triggerSwitch;
+  bool shouldHome = (desiredState == HOME && currentState != HOME && 
+                     currentState != HOMING_LATCH && currentState != HOMING_DRIVE);
+  bool shouldDeploy = (desiredState == DEPLOYED && currentState != DEPLOYED && 
+                       currentState != DEPLOY_START && currentState != DEPLOYING);
+
+  if (shouldTrigger || shouldHome || shouldDeploy) {
     digitalWrite(LED_BUILTIN, HIGH);
-    switch (currentState) {
-    case HOMING_LATCH:
-      // LATER: support interrupting the homing process
-      break;
-    case HOMING_DRIVE:
-      // LATER: support interrupting the homing process
-      break;
-    case HOME:
-      currentState = DEPLOY_START;
-      break;
-    case DEPLOY_START:
-      // LATER: support interrupting the deploy process
-      break;
-    case DEPLOYING:
-      // LATER: support interrupting the deploy process
-      break;
-    case DEPLOYED:
-      currentState = HOMING_LATCH;
-      break;
+    
+    // Determine target state
+    if (shouldHome) {
+      // DMX wants us to home
+      if (currentState == DEPLOYED) {
+        currentState = HOMING_LATCH;
+      }
+    } else if (shouldDeploy) {
+      // DMX wants us to deploy
+      if (currentState == HOME) {
+        currentState = DEPLOY_START;
+      }
+    } else if (shouldTrigger) {
+      // Manual trigger switch pressed
+      switch (currentState) {
+      case HOMING_LATCH:
+        // LATER: support interrupting the homing process
+        break;
+      case HOMING_DRIVE:
+        // LATER: support interrupting the homing process
+        break;
+      case HOME:
+        currentState = DEPLOY_START;
+        break;
+      case DEPLOY_START:
+        // LATER: support interrupting the deploy process
+        break;
+      case DEPLOYING:
+        // LATER: support interrupting the deploy process
+        break;
+      case DEPLOYED:
+        currentState = HOMING_LATCH;
+        break;
+      }
     }
   } else {
     digitalWrite(LED_BUILTIN, LOW);
@@ -141,6 +175,7 @@ void StateManager::loop() {
   // rotation and therefore not deploy correctly. this would be bad because
   // the states would then be misaligned should be easy to fix by having a
   // HOME LATCH FOR DEPLOY state just not gonna worry about it right now
+  // NOTE: debouncing also seems to have helped here so gonna hold off on this
   case DEPLOY_START: {
     if (!latchSwitch) {
       stopAllMotors();

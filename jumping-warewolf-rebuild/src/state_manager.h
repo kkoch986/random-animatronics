@@ -1,5 +1,7 @@
 #pragma once
 
+#include <Arduino.h>
+
 enum State {
   HOMING_LATCH,
   HOMING_DRIVE,
@@ -34,4 +36,5 @@ public:
 
   void deploy();
   void home();
+  void processDMXCommand(uint8_t value);
 };

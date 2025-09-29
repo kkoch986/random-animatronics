@@ -2,11 +2,12 @@
 # Requires PlatformIO to be installed
 
 # Default target
-.PHONY: all build upload monitor clean help
+.PHONY: all build upload upload-ota monitor clean help
 
 # Variables
 ENV = esp32dev
 PORT ?= /dev/ttyUSB0
+OTA_HOST ?= jumping-warewolf.local
 
 all: build
 
@@ -19,6 +20,11 @@ build:
 upload:
 	@echo "Uploading to animatronic controller..."
 	pio run -e $(ENV) --upload-port $(PORT) -t upload
+
+# Upload firmware via OTA
+upload-ota:
+	@echo "Uploading to animatronic controller via OTA ($(OTA_HOST))..."
+	pio run -e $(ENV) --upload-port $(OTA_HOST) -t upload
 
 # Upload and start serial monitor
 upload-monitor: upload monitor
@@ -67,6 +73,7 @@ help:
 	@echo "Available targets:"
 	@echo "  build          - Build the animatronic controller"
 	@echo "  upload         - Upload firmware to ESP32"
+	@echo "  upload-ota     - Upload firmware via OTA"
 	@echo "  monitor        - Start serial monitor"
 	@echo "  upload-monitor - Upload and start monitor"
 	@echo "  clean          - Clean build files"
@@ -79,7 +86,8 @@ help:
 	@echo "  help           - Show this help"
 	@echo ""
 	@echo "Variables:"
-	@echo "  PORT          - Serial port (default: /dev/ttyACM0)"
+	@echo "  PORT          - Serial port (default: /dev/ttyUSB0)"
+	@echo "  OTA_HOST      - OTA hostname/IP (default: jumping-warewolf.local)"
 	@echo "  ENV           - PlatformIO environment (default: esp32dev)"
 	@echo ""
 	@echo "Examples:"
@@ -87,3 +95,4 @@ help:
 	@echo "  make flash"
 	@echo "  make dev"
 	@echo "  make upload PORT=/dev/ttyUSB0"
+	@echo "  make upload-ota OTA_HOST=192.168.1.100"

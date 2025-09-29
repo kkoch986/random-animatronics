@@ -3,7 +3,7 @@
 
 TelnetController *TelnetController::instance = nullptr;
 
-TelnetController::TelnetController() : dmxController(nullptr) {
+TelnetController::TelnetController() : dmxController(nullptr), stateManager(nullptr) {
   instance = this;
 }
 
@@ -29,6 +29,10 @@ void TelnetController::loop() { telnet.loop(); }
 
 void TelnetController::setDMXController(DMXController *controller) {
   dmxController = controller;
+}
+
+void TelnetController::setStateManager(StateManager *manager) {
+  stateManager = manager;
 }
 
 void TelnetController::onConnect(String ip) {
@@ -91,8 +95,27 @@ void TelnetController::handleConnectionAttempt(String ip) {
 #endif
 }
 
+const char* TelnetController::getStateName(State state) {
+  switch (state) {
+    case HOMING_LATCH: return "HOMING_LATCH";
+    case HOMING_DRIVE: return "HOMING_DRIVE";
+    case HOME: return "HOME";
+    case DEPLOY_START: return "DEPLOY_START";
+    case DEPLOYING: return "DEPLOYING";
+    case DEPLOYED: return "DEPLOYED";
+    default: return "UNKNOWN";
+  }
+}
+
 void TelnetController::printState() {
   telnet.println("State Information:");
+  
+  if (stateManager) {
+    telnet.printf("  Current State:  %s\n", getStateName(stateManager->getCurrentState()));
+  } else {
+    telnet.println("  Current State:  StateManager not available");
+  }
+  
   telnet.printf("  Home Switch:    %s\n",
                 digitalRead(HOME_SWITCH_PIN) == LOW ? "PRESSED" : "RELEASED");
   telnet.printf("  Latch Switch:   %s\n",
@@ -108,8 +131,10 @@ void TelnetController::printHelp() {
   telnet.println("  restart - restart the device");
   telnet.println("  dmx - show DMX status and data");
   telnet.println("  dmxall - show all 512 DMX channels in hex format");
-  telnet.println(
-      "  state - output state information about the switches and motors");
+  telnet.println("  state - output state information about the switches and motors");
+  telnet.println("  status - detailed animatronic status including current state");
+  telnet.println("  deploy - trigger deployment sequence");
+  telnet.println("  home - trigger homing sequence");
   telnet.println("  help - print this help message");
   telnet.println();
 }
@@ -130,6 +155,7 @@ void TelnetController::handleInput(String str) {
     }
 
     unsigned long now = millis();
+    uint8_t dmxOffset = dmxController->getDMXOffset();
 
     if (dmxController->isConnected()) {
       telnet.printf("DMX is connected (last update: %lu ms ago)\n",
@@ -137,16 +163,19 @@ void TelnetController::handleInput(String str) {
     } else {
       telnet.println("DMX is not connected - showing last received data:");
     }
-    telnet.printf("DMX Offset: %d\n", dmxController->getDMXOffset());
+    telnet.printf("DMX Channel: %d\n", dmxOffset + 1);
     telnet.println();
 
     const byte *data = dmxController->getData();
     int dataSize = dmxController->getDataSize();
 
-    telnet.printf("DMX Data Size: %d channels\n", dataSize);
-    telnet.println("First 16 channels:");
-    for (int i = 0; i < 16 && i < dataSize; i++) {
-      telnet.printf("  Channel %3d: 0x%02X (%d)\n", i + 1, data[i], data[i]);
+    if (dmxOffset < dataSize) {
+      uint8_t value = data[dmxOffset];
+      telnet.printf("Control Value: 0x%02X (%3d)\n", value, value);
+      telnet.printf("Command: %s\n", value < 255 ? "HOME" : "DEPLOY");
+    } else {
+      telnet.println("Control Value: No Data");
+      telnet.println("Command: No Data");
     }
     telnet.println();
 
@@ -176,6 +205,32 @@ void TelnetController::handleInput(String str) {
       telnet.printf("  (%d-%d)\n", row * 16 + 1, row * 16 + 16);
     }
 
+    telnet.println();
+  } else if (str == "deploy") {
+    if (!stateManager) {
+      telnet.println("StateManager not available");
+      return;
+    }
+    stateManager->deploy();
+    telnet.println("Deploy command sent");
+  } else if (str == "home") {
+    if (!stateManager) {
+      telnet.println("StateManager not available");
+      return;
+    }
+    stateManager->home();
+    telnet.println("Home command sent");
+  } else if (str == "status") {
+    if (!stateManager) {
+      telnet.println("StateManager not available");
+      return;
+    }
+    telnet.println("Animatronic Status:");
+    telnet.printf("  Current State: %s\n", getStateName(stateManager->getCurrentState()));
+    telnet.printf("  Raw Switch States:\n");
+    telnet.printf("    Home:    %s (pin %d)\n", digitalRead(HOME_SWITCH_PIN) == LOW ? "LOW" : "HIGH", HOME_SWITCH_PIN);
+    telnet.printf("    Latch:   %s (pin %d)\n", digitalRead(LATCH_SWITCH_PIN) == LOW ? "LOW" : "HIGH", LATCH_SWITCH_PIN);
+    telnet.printf("    Trigger: %s (pin %d)\n", digitalRead(TRIGGER_SWITCH_PIN) == LOW ? "LOW" : "HIGH", TRIGGER_SWITCH_PIN);
     telnet.println();
   } else {
     telnet.printf("unknown command '%s'\n\n", str.c_str());
